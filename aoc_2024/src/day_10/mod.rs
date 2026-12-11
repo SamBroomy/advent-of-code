@@ -65,9 +65,10 @@ impl MapNodeExt for MapNode {
 
     fn get_next_coordinates(&self, grid: &Grid) -> Vec<MapNode> {
         let mut next_nodes = Vec::with_capacity(4);
-        let value = self.get_value().unwrap();
+        let value = self.get_value().unwrap().unwrap();
         for next in self
             .get_node_id()
+            .unwrap()
             .get_next_coordinates()
             .into_iter()
             .flatten()
@@ -92,11 +93,11 @@ fn get_unique_tree(grid: &Grid, root_node: MapNode, name: impl Into<Option<Strin
 }
 
 fn add_node_to_tree_unique(grid: &Grid, tree: &mut MapTree, parent_id: Coordinate, child: MapNode) {
-    if tree.get_node_by_id(&child.get_node_id()).is_some() {
+    if tree.get_node_by_id(&child.get_node_id().unwrap()).is_some() {
         return;
     }
     let children_nodes = child.get_next_coordinates(grid);
-    let val = child.get_value().unwrap();
+    let val = child.get_value().unwrap().unwrap();
     let id = tree.add_node(child, Some(&parent_id)).unwrap();
     if val == 9 {
         return;
@@ -119,9 +120,9 @@ fn get_tree(grid: &Grid, root_node: MapNode, name: impl Into<Option<String>>) ->
 fn add_node_to_tree(grid: &Grid, tree: &mut MapTree, parent_id: Coordinate, child: MapNode) {
     // Check if this exact child already exists under this parent
     if let Some(parent) = tree.get_node_by_id(&parent_id) {
-        if parent.get_children_ids().iter().any(|child_id| {
+        if parent.get_children_ids().unwrap().iter().any(|child_id| {
             tree.get_node_by_id(child_id)
-                .map(|n| n.get_node_id() == child.get_node_id())
+                .map(|n| n.get_node_id().unwrap() == child.get_node_id().unwrap())
                 .unwrap_or(false)
         }) {
             return;
@@ -130,7 +131,7 @@ fn add_node_to_tree(grid: &Grid, tree: &mut MapTree, parent_id: Coordinate, chil
 
     let children_nodes = child.get_next_coordinates(grid);
 
-    let val = child.get_value().unwrap();
+    let val = child.get_value().unwrap().unwrap();
     let id = tree.add_node(child, Some(&parent_id)).unwrap();
     if val == 9 {
         return;
@@ -144,13 +145,14 @@ fn add_node_to_tree(grid: &Grid, tree: &mut MapTree, parent_id: Coordinate, chil
 fn get_unique_paths(tree: &MapTree) -> usize {
     tree.get_nodes()
         .iter()
-        .filter(|node| node.get_value() == Some(9))
+        .filter(|node| node.get_value().unwrap() == Some(9))
         .count()
 }
 
 fn get_total_paths(tree: &MapTree) -> usize {
     let root = tree.get_root_node().unwrap();
     root.get_children_ids()
+        .unwrap()
         .iter()
         .map(|id| get_total_paths_recursive(tree, *id))
         .sum::<usize>()
@@ -158,10 +160,11 @@ fn get_total_paths(tree: &MapTree) -> usize {
 
 fn get_total_paths_recursive(tree: &MapTree, id: Coordinate) -> usize {
     let node = tree.get_node_by_id(&id).unwrap();
-    if node.get_value() == Some(9) {
+    if node.get_value().unwrap() == Some(9) {
         return 1;
     }
     node.get_children_ids()
+        .unwrap()
         .iter()
         .map(|id| get_total_paths_recursive(tree, *id))
         .sum::<usize>()
