@@ -15,7 +15,7 @@ target/
 !justfile
 # !**/data/*input.txt
 !**/data/sample-input*.txt
-!**/data/aoc.md
+!**/aoc.md
 !*.tmpl
 !.pre-commit-config.yaml
 
