@@ -7,4 +7,4 @@ edition = "2024"
 common = { workspace = true }
 itertools = { workspace = true }
 rayon = { workspace = true }
-kdtree = "0.8.1"
+kdtree = { workspace = true }

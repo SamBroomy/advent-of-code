@@ -8,6 +8,5 @@ common = { path = "../common" }
 anyhow = { workspace = true }
 regex = { workspace = true }
 rayon = { workspace = true }
-
-ahash = "0.8"
+ahash = { workspace = true }
 tree-ds = { version = "0.2.0", features = ["print_node_id"] }
