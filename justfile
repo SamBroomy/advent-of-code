@@ -42,11 +42,15 @@ bench DAY="": refresh-all
         cargo bench -- "aoc_{{ AOC_YEAR }} day_{{ DAY }} "
     fi
 
-# Run tests for the year or a specific day, optionally targeting a specific part
+# Run tests for the year or a specific day, optionally targeting a part (1, 2, 1_sample, ...); includes a day's extra sample modules
 test DAY="" TARGET="": (refresh AOC_YEAR)
     #!/usr/bin/env sh
+    manifest=aoc_{{ AOC_YEAR }}/Cargo.toml
     if [ "{{ DAY }}" = "" ]; then
-        cargo test -r --manifest-path aoc_{{ AOC_YEAR }}/Cargo.toml -- --include-ignored
+        cargo test -r --manifest-path "$manifest" -- --include-ignored
+    elif [ "{{ TARGET }}" = "" ]; then
+        cargo test -r --manifest-path "$manifest" -- --include-ignored day_{{ DAY }}:: --nocapture
     else
-        cargo test -r --manifest-path aoc_{{ AOC_YEAR }}/Cargo.toml -- --include-ignored day_{{ DAY }}::tests::part_{{ TARGET }} --nocapture
+        # Matches both the macro tests and the extra part_N_samples modules
+        cargo test -r --manifest-path "$manifest" -- --include-ignored day_{{ DAY }}::tests::part_{{ TARGET }} day_{{ DAY }}::part_{{ TARGET }}_samples --nocapture
     fi
