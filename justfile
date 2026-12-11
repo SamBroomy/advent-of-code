@@ -9,9 +9,11 @@ default:
 new-year YEAR=AOC_YEAR:
     @cargo run -r --bin aoc_utils new-year --year {{ YEAR }}
 
+# Create a specific day: template mod.rs, lib.rs entry, input, sample and puzzle text
 new DAY:
     @cargo run -r --bin aoc_utils fetch --day {{ DAY }} --year {{ AOC_YEAR }}
 
+# Create the day after the highest existing one (new DAY with DAY = highest + 1)
 next:
     @cargo run -r --bin aoc_utils next --year {{ AOC_YEAR }}
 
