@@ -23,3 +23,5 @@ target/
 !.github/workflows/*
 !README.md
 !.taplo.toml
+!AGENTS.md
+!CLAUDE.md
