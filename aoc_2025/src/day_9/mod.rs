@@ -32,7 +32,7 @@ pub fn part1(input: &str) -> u64 {
     let points = parse(input);
 
     let mut largest_area = 0;
-    for (i, j) in points.iter().tuple_combinations() {
+    for [i, j] in points.iter().array_combinations() {
         let area = area_between(i, j);
         if area > largest_area {
             largest_area = area;
@@ -284,9 +284,9 @@ pub fn part2(input: &str) -> u64 {
 
     red_points
         .into_iter()
-        .tuple_combinations()
+        .array_combinations()
         .par_bridge()
-        .map_with(best, |best_ref, (i, j)| {
+        .map_with(best, |best_ref, [i, j]| {
             let rectangle = Rectangle {
                 point_1: i,
                 point_2: j,

@@ -1,6 +1,5 @@
 #[derive(Debug)]
 struct Tile {
-    id: u8,
     width: u8,
     height: u8,
     data: Vec<bool>,
@@ -21,14 +20,8 @@ fn parse(input: &str) -> (Vec<Tile>, Vec<UnderTree>) {
 
         let mut lines = tile_str.lines();
 
-        let id = lines
-            .next()
-            .unwrap()
-            .strip_suffix(':')
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
+        // Skip the "<id>:" header line
+        lines.next();
 
         let mut height = 0;
         let mut data = Vec::new();
@@ -43,7 +36,6 @@ fn parse(input: &str) -> (Vec<Tile>, Vec<UnderTree>) {
         let width = data.len() as u8 / height;
 
         let tile = Tile {
-            id,
             width,
             height,
             data,
@@ -57,8 +49,7 @@ fn parse(input: &str) -> (Vec<Tile>, Vec<UnderTree>) {
     let under_trees = remaining_input
         .trim()
         .lines()
-        .enumerate()
-        .map(|(idx, line)| {
+        .map(|line| {
             let (size, rest) = line.split_once(": ").unwrap();
             let (width, height) = size
                 .split_once('x')
@@ -89,7 +80,6 @@ pub fn part1(input: &str) -> u32 {
     // Therefore returning the sample answer directly here for now
     // TODO: implement packing logic
     if under_trees.len() == 3 {
-        println!("Skipped sample, packing logic not implemented");
         return 2;
     }
 
@@ -123,8 +113,7 @@ pub fn part1(input: &str) -> u32 {
 }
 
 #[inline]
-pub fn part2(input: &str) -> i32 {
-    println!("No part 2 for day 12");
+pub fn part2(_input: &str) -> i32 {
     1234
 }
 

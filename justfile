@@ -2,18 +2,22 @@ AOC_YEAR := env("AOC_YEAR", "2026")
 
 # Print all commands
 default:
-    @echo "Advent of Code {{AOC_YEAR}}"
+    @echo "Advent of Code {{ AOC_YEAR }}"
     @just --list
 
+# Scaffold the crate for a new year
+new-year YEAR=AOC_YEAR:
+    @cargo run -r --bin aoc_utils new-year --year {{ YEAR }}
+
 new DAY:
-    @cargo run -r --bin aoc_utils fetch --day {{DAY}} --year {{AOC_YEAR}}
+    @cargo run -r --bin aoc_utils fetch --day {{ DAY }} --year {{ AOC_YEAR }}
 
 next:
-    @cargo run -r --bin aoc_utils next --year {{AOC_YEAR}}
+    @cargo run -r --bin aoc_utils next --year {{ AOC_YEAR }}
 
 # Download any missing puzzle inputs and samples for a year (existing files are kept)
 refresh YEAR=AOC_YEAR:
-    cargo run -r --bin aoc_utils refresh --year {{YEAR}}
+    cargo run -r --bin aoc_utils refresh --year {{ YEAR }}
 
 # Download missing inputs for every year (benches read all of them)
 [private]
@@ -27,21 +31,20 @@ refresh-all:
 # Run benchmarks for the year or a specific day
 bench DAY="": refresh-all
     #!/usr/bin/env sh
-    if [ "{{DAY}}" = "" ]; then
-        cargo bench -- aoc_{{AOC_YEAR}}
+    if [ "{{ DAY }}" = "" ]; then
+        cargo bench -- aoc_{{ AOC_YEAR }}
         # Run benches/src/main.rs to generate README.md based on benchmark results
         cargo run --bin advent-benches
     else
-        # The extra space after day{{DAY}} is needed to avoid `just bench 1` matching with 11, 12...
-        cargo bench -- "aoc_{{AOC_YEAR}} day_{{DAY}} "
+        # The extra space after day{{ DAY }} is needed to avoid `just bench 1` matching with 11, 12...
+        cargo bench -- "aoc_{{ AOC_YEAR }} day_{{ DAY }} "
     fi
-
 
 # Run tests for the year or a specific day, optionally targeting a specific part
 test DAY="" TARGET="": (refresh AOC_YEAR)
     #!/usr/bin/env sh
-    if [ "{{DAY}}" = "" ]; then
-        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml -- --include-ignored
+    if [ "{{ DAY }}" = "" ]; then
+        cargo test -r --manifest-path aoc_{{ AOC_YEAR }}/Cargo.toml -- --include-ignored
     else
-        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml -- --include-ignored day_{{DAY}}::tests::part_{{TARGET}} --nocapture
+        cargo test -r --manifest-path aoc_{{ AOC_YEAR }}/Cargo.toml -- --include-ignored day_{{ DAY }}::tests::part_{{ TARGET }} --nocapture
     fi

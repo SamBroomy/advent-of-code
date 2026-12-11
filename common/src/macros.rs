@@ -59,7 +59,7 @@ macro_rules! aoc_test {
                 // If a secondary sample file exists next to the calling module's file
                 // use it for the part 2 test, otherwise fall back to SAMPLE_INPUT.
                 let test_2_sample_input: String = {
-                    let alt_input = INPUT_DIR.join("test-input-part-2.txt");
+                    let alt_input = INPUT_DIR.join("sample-input-part-2.txt");
                     if alt_input.exists() {
                         println!(
                             "Using alternate test input for part 2 from: {}",

@@ -1,0 +1,60 @@
+# Puzzle data is byte-exact: whitespace fixers must not touch it
+exclude: '(^|/)data/.*\.txt$|(^|/)aoc\.md$'
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        stages: [pre-commit]
+        args: ["--maxkb=500"]
+      - id: check-toml
+        stages: [pre-commit]
+      - id: check-yaml
+        stages: [pre-commit]
+      - id: detect-private-key
+        stages: [pre-commit]
+      - id: end-of-file-fixer
+        stages: [pre-commit]
+      - id: mixed-line-ending
+        stages: [pre-commit]
+      - id: trailing-whitespace
+        stages: [pre-commit]
+
+  - repo: local
+    hooks:
+      - id: just-fmt
+        name: just fmt
+        entry: sh -ec 'for f in "$@"; do just --unstable --fmt -f "$f"; done' --
+        language: system
+        files: '(^|/)justfile$'
+        stages: [pre-commit]
+      - id: cargo-shear
+        name: cargo shear
+        description: Find unused dependencies
+        entry: cargo shear --deny-warnings --fix
+        language: system
+        files: '(^|/)Cargo\.toml$'
+        types: [toml]
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo clippy
+        entry: cargo clippy --all-targets --workspace -- -D warnings
+        language: system
+        files: '(\.rs$|Cargo\.toml$|Cargo\.lock$)'
+        types_or: [rust, toml]
+        pass_filenames: false
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: cargo fmt --all
+        language: system
+        files: '\.rs$'
+        types: [rust]
+        pass_filenames: false
+      - id: taplo-fmt
+        name: taplo fmt
+        entry: taplo format
+        language: system
+        files: '\.toml$'
+        types: [toml]
+        pass_filenames: false

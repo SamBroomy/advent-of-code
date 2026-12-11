@@ -13,13 +13,16 @@ scan_fmt = { workspace = true }
 csv = { workspace = true }
 itertools = { workspace = true }
 
-aoc_2024 = { workspace = true }
-aoc_2025 = { workspace = true }
-
 [dev-dependencies]
 criterion = "0.8"
 paste = { workspace = true }
+# Referenced through the benchmarks! macro in benches/bench.rs
+aoc_2024 = { workspace = true }
+aoc_2025 = { workspace = true }
 
 [[bench]]
 name = "bench"
 harness = false
+
+[package.metadata.cargo-shear]
+ignored = ["aoc_2024", "aoc_2025"]

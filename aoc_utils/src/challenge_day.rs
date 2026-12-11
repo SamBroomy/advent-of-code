@@ -66,7 +66,7 @@ impl Day {
 
     fn fetch_and_save_input_files(&self, force: bool) -> Result<()> {
         fs::create_dir_all(&self.data_path)
-            .with_context(|| format!("failed to create data dir {:?}", &self.data_path))?;
+            .with_context(|| format!("failed to create data dir {:?}", self.data_path))?;
 
         let input_path = self.data_path.join("input.txt");
         if input_path.exists() && !force {
@@ -103,8 +103,12 @@ impl Day {
         let main_html = self
             .extract_html_body(&page_data)
             .ok_or_else(|| anyhow!("Failed to extract <main> from page HTML"))?;
-        let md_page = self.parsed_page_to_markdown(main_html)?;
-        fs::write(&md_path, &md_page).with_context(|| format!("failed to write {:?}", md_path))?;
+        // Rewriting a complete markdown file would only churn it with converter differences
+        if force || md_incomplete {
+            let md_page = self.parsed_page_to_markdown(main_html)?;
+            fs::write(&md_path, &md_page)
+                .with_context(|| format!("failed to write {:?}", md_path))?;
+        }
 
         if force || !sample_path.exists() {
             let sample = self
@@ -224,19 +228,34 @@ pub fn create_day(day: u32, year: u32) -> Result<()> {
     day_instance.setup()
 }
 
-pub fn get_next_day(year: u32) -> Result<()> {
-    let current_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR")?).canonicalize()?;
-    let current_day = fs::read_dir(current_dir.join(format!("../aoc_{}", year)).join("src"))?
+/// Days of `year` that have a `mod.rs`, ascending. Directories holding only fetched data are ignored.
+fn existing_days(year: u32) -> Result<Vec<u32>> {
+    let src = year_dir(year)?.join("src");
+    let mut days = fs::read_dir(&src)
+        .with_context(|| format!("failed to read {src:?}"))?
         .filter_map(|entry| {
-            entry.ok().and_then(|e| {
-                e.file_name()
-                    .into_string()
-                    .ok()
-                    .and_then(|s| s.strip_prefix("day_").and_then(|d| d.parse().ok()))
-            })
+            let path = entry.ok()?.path();
+            let day = path
+                .file_name()?
+                .to_str()?
+                .strip_prefix("day_")?
+                .parse()
+                .ok()?;
+            path.join("mod.rs").exists().then_some(day)
         })
-        .max()
-        .unwrap_or(0);
+        .collect::<Vec<u32>>();
+    days.sort();
+    Ok(days)
+}
+
+fn year_dir(year: u32) -> Result<PathBuf> {
+    Ok(PathBuf::from(std::env::var("CARGO_MANIFEST_DIR")?)
+        .join("..")
+        .join(format!("aoc_{year}")))
+}
+
+pub fn get_next_day(year: u32) -> Result<()> {
+    let current_day = existing_days(year)?.last().copied().unwrap_or(0);
 
     println!("Highest existing day: {}", current_day);
     println!("Creating day {}", current_day + 1);
@@ -244,24 +263,31 @@ pub fn get_next_day(year: u32) -> Result<()> {
 }
 
 pub fn refresh_inputs(year: u32, force: bool) -> Result<()> {
-    let current_dir = PathBuf::from(std::env::var("CARGO_MANIFEST_DIR")?).canonicalize()?;
-    let mut days = fs::read_dir(current_dir.join(format!("../aoc_{}", year)).join("src"))?
-        .filter_map(|entry| {
-            entry.ok().and_then(|e| {
-                e.file_name()
-                    .into_string()
-                    .ok()
-                    .and_then(|s| s.strip_prefix("day_").and_then(|d| d.parse().ok()))
-            })
-        })
-        .collect::<Vec<u32>>();
-
-    days.sort();
-
-    for day in days {
+    for day in existing_days(year)? {
         println!("Refreshing day {}", day);
         let day_instance = Day::new(day, year)?;
         day_instance.fetch_and_save_input_files(force)?;
     }
+    Ok(())
+}
+
+/// Scaffold the `aoc_<year>` crate; the workspace picks it up through the `aoc_*` member glob.
+pub fn create_year(year: u32) -> Result<()> {
+    let year_path = year_dir(year)?;
+    if year_path.exists() {
+        anyhow::bail!("{year_path:?} already exists");
+    }
+    let src = year_path.join("src");
+    fs::create_dir_all(&src)?;
+    let year_str = year.to_string();
+    fs::write(
+        year_path.join("Cargo.toml"),
+        include_str!("../templates/year_cargo.tmpl").replace("{year}", &year_str),
+    )?;
+    fs::write(
+        src.join("lib.rs"),
+        include_str!("../templates/year_lib.tmpl"),
+    )?;
+    println!("Created aoc_{year}. Run `just next` to create day 1.");
     Ok(())
 }

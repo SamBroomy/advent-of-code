@@ -16,9 +16,10 @@ target/
 # !**/data/*input.txt
 !**/data/sample-input*.txt
 !**/data/aoc.md
-!rust.tmpl
-!readme.tmpl
+!*.tmpl
+!.pre-commit-config.yaml
 
 
 !.github/workflows/*
 !README.md
+!.taplo.toml

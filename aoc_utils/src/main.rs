@@ -16,6 +16,8 @@ enum Commands {
     /// Fetch puzzle input and description
     Fetch(FetchArgs),
     Next(YearArgs),
+    /// Scaffold the crate for a new year
+    NewYear(YearArgs),
     Refresh(RefreshArgs),
 }
 
@@ -61,6 +63,10 @@ fn main() -> Result<()> {
             let year = pick_year(next_args.year)?;
             challenge_day::get_next_day(year)?;
         }
+        Commands::NewYear(year_args) => {
+            let year = pick_year(year_args.year)?;
+            challenge_day::create_year(year)?;
+        }
         Commands::Refresh(refresh_args) => {
             let year = pick_year(refresh_args.year)?;
 
@@ -100,10 +106,10 @@ fn current_year() -> u32 {
 
 /// Returns the system year
 fn get_current_year() -> u32 {
-    jiff::Zoned::now().year() as u32
+    jiff::ZonedDateTime::now().year() as u32
 }
 
 /// Returns the system month
 fn get_current_month() -> u32 {
-    jiff::Zoned::now().month() as u32
+    jiff::ZonedDateTime::now().month() as u32
 }
