@@ -10,5 +10,4 @@ regex = { workspace = true }
 rayon = { workspace = true }
 
 ahash = "0.8"
-winnow = "0.6"
 tree-ds = { version = "0.1.6", features = ["print_node_id"] }

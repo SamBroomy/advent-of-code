@@ -89,44 +89,28 @@ impl Day {
         let md_path = self.day_path.join("aoc.md");
         let page_url = format!("https://adventofcode.com/{}/day/{}", self.year, self.day);
 
-        let mut fetch = !sample_path.exists() || force;
-
-        if md_path.exists() {
-            let existing = fs::read_to_string(&md_path)
-                .with_context(|| format!("failed to read existing {:?}", md_path))?;
-            if !existing.contains("--- Part Two ---") {
-                println!(
-                    "Existing markdown at {:?} seems incomplete. Part Two missing. Refetching.",
-                    md_path
-                );
-                fetch = true;
-            }
-        }
-
-        let sample_input = if fetch {
-            let page_data = self.fetch_data(&page_url)?;
-            let main_html = self
-                .extract_html_body(&page_data)
-                .ok_or_else(|| anyhow!("Failed to extract <main> from page HTML"))?;
-            let md_page = self.parsed_page_to_markdown(main_html)?;
-            let sample = self
-                .extract_sample_input(main_html)
-                .ok_or_else(|| anyhow!("Failed to extract sample input from page HTML"))?
-                .to_string();
-            fs::write(&md_path, &md_page)
-                .with_context(|| format!("failed to write {:?}", md_path))?;
-            sample
-        } else {
-            let existing = fs::read_to_string(&md_path)
-                .with_context(|| format!("failed to read existing {:?}", md_path))?;
-            self.extract_test_input_from_markdown(&existing)?
+        let md_incomplete = match fs::read_to_string(&md_path) {
+            Ok(existing) => !existing.contains("--- Part Two ---"),
+            Err(_) => true,
         };
 
-        let sample_path = self.data_path.join("sample-input.txt");
-        if sample_path.exists() && !force {
-            println!("Test input file already exists. Not overwriting!");
-        } else {
-            fs::write(&sample_path, &sample_input)
+        if !force && sample_path.exists() && !md_incomplete {
+            println!("Sample and markdown already exist. Not overwriting!");
+            return Ok(());
+        }
+
+        let page_data = self.fetch_data(&page_url)?;
+        let main_html = self
+            .extract_html_body(&page_data)
+            .ok_or_else(|| anyhow!("Failed to extract <main> from page HTML"))?;
+        let md_page = self.parsed_page_to_markdown(main_html)?;
+        fs::write(&md_path, &md_page).with_context(|| format!("failed to write {:?}", md_path))?;
+
+        if force || !sample_path.exists() {
+            let sample = self
+                .extract_sample_input(main_html)
+                .ok_or_else(|| anyhow!("Failed to extract sample input from page HTML"))?;
+            fs::write(&sample_path, sample)
                 .with_context(|| format!("failed to write {:?}", sample_path))?;
         }
         Ok(())
@@ -232,21 +216,6 @@ impl Day {
             .captures(main_html)
             .and_then(|caps| caps.name("body"))
             .map(|m| m.as_str())
-    }
-
-    fn extract_test_input_from_markdown(&self, parsed_markdown: &str) -> Result<String> {
-        let re = Regex::new(r"```(?:\w*\n)?([\s\S]*?)```")?;
-        let mut blocks: Vec<&str> = re
-            .captures_iter(parsed_markdown)
-            .filter_map(|cap| cap.get(1))
-            .map(|m| m.as_str())
-            .collect();
-
-        blocks.sort_by_key(|a| a.len());
-        blocks
-            .last()
-            .map(|s| s.to_string())
-            .ok_or_else(|| anyhow!("No code blocks found in existing markdown"))
     }
 }
 

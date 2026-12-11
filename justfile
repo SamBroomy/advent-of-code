@@ -1,4 +1,4 @@
-AOC_YEAR := env_var_or_default("AOC_YEAR", "2025")
+AOC_YEAR := env("AOC_YEAR", "2026")
 
 # Print all commands
 default:
@@ -11,11 +11,21 @@ new DAY:
 next:
     @cargo run -r --bin aoc_utils next --year {{AOC_YEAR}}
 
+# Download any missing puzzle inputs and samples for a year (existing files are kept)
 refresh YEAR=AOC_YEAR:
     cargo run -r --bin aoc_utils refresh --year {{YEAR}}
 
+# Download missing inputs for every year (benches read all of them)
+[private]
+refresh-all:
+    #!/usr/bin/env sh
+    set -e
+    for dir in aoc_20*; do
+        cargo run -r --bin aoc_utils refresh --year "${dir#aoc_}"
+    done
+
 # Run benchmarks for the year or a specific day
-bench DAY="":
+bench DAY="": refresh-all
     #!/usr/bin/env sh
     if [ "{{DAY}}" = "" ]; then
         cargo bench -- aoc_{{AOC_YEAR}}
@@ -28,10 +38,10 @@ bench DAY="":
 
 
 # Run tests for the year or a specific day, optionally targeting a specific part
-test DAY="" TARGET="":
+test DAY="" TARGET="": (refresh AOC_YEAR)
     #!/usr/bin/env sh
     if [ "{{DAY}}" = "" ]; then
-        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml
+        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml -- --include-ignored
     else
-        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml -- day_{{DAY}}::tests::part_{{TARGET}} --nocapture
+        cargo test -r --manifest-path aoc_{{AOC_YEAR}}/Cargo.toml -- --include-ignored day_{{DAY}}::tests::part_{{TARGET}} --nocapture
     fi
